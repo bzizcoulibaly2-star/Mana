@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maana Surun</title>
+<style>
+body{margin:0 auto;max-width:480px;padding:12px;font:16px system-ui;background:#141a30;color:#f6eedb}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:0}
+button{background:#e8a317;color:#1d2340}
+video{width:100%;max-height:70vh;background:#000}
+[hidden]{display:none}
+</style></head><body>
+<h1>Maana Surun</h1>
+<div id="auth">
+  <input id="email" type="email" placeholder="Email">
+  <input id="pass" type="password" placeholder="Mot de passe / كلمة السر">
+  <button id="up">S’inscrire / تسجيل</button>
+  <button id="in">Se connecter / دخول</button>
+</div>
+<div id="post" hidden>
+  <input id="title" maxlength="100" placeholder="Titre / العنوان">
+  <input id="file" type="file" accept="video/mp4,video/webm,video/quicktime">
+  <button id="send">Publier / نشر</button>
+  <button id="out">Déconnexion / خروج</button>
+</div>
+<div id="feed"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ضع هنا قيم مشروعك
+const URL_ = 'https://mvstyzizrywebodyuifd.supabase.co';
+const KEY = 'sb_publishable_Ir8HHdlBF1IcHZvrN-OTRw_L00NF0Oh';
+const db = supabase.createClient(URL_, KEY);
+const $ = id => document.getElementById(id);
+let user = null;
+const fail = e => { if (e) alert(e.message); return !!e; };
+
+$('up').onclick = async () => {
+  const {error} = await db.auth.signUp({email:$('email').value, password:$('pass').value});
+  if (!fail(error)) alert('Vérifie ton email / افتح بريدك للتأكيد');
+};
+$('in').onclick = async () =>
+  fail((await db.auth.signInWithPassword({email:$('email').value, password:$('pass').value})).error);
+$('out').onclick = () => db.auth.signOut();
+
+$('send').onclick = async () => {
+  const f = $('file').files[0], title = $('title').value.trim();
+  if (!f || !title) return alert('Titre + vidéo');
+  if (f.size > 20*1024*1024) return alert('Max 20 MB');
+  $('send').disabled = true;
+  const path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop();
+  const up = await db.storage.from('videos').upload(path, f);
+  if (!fail(up.error) && !fail((await db.from('videos').insert({title, path})).error)) {
+    $('title').value = $('file').value = '';
+    load();
+  }
+  $('send').disabled = false;
+};
+
+function button(text, action){
+  const b = document.createElement('button');
+  b.textContent = text; b.onclick = action; return b;
+}
+
+async function load(){
+  const {data, error} = await db.from('videos').select('*, likes(user_id)')
+    .order('created_at', {ascending:false}).limit(20);
+  if (fail(error)) return;
+  $('feed').replaceChildren(...data.map(v => {
+    const box = document.createElement('div');
+    const h = document.createElement('h3'); h.textContent = v.title;
+    const video = document.createElement('video');
+    video.controls = true; video.playsInline = true; video.preload = 'metadata';
+    video.src = db.storage.from('videos').getPublicUrl(v.path).data.publicUrl;
+    const mine = user && v.likes.some(l => l.user_id === user.id);
+    const like = button((mine ? '♥ ' : '♡ ') + v.likes.length, async () => {
+      if (!user) return alert('Connecte-toi / سجل الدخول');
+      const q = db.from('likes');
+      const r = mine ? await q.delete().match({video_id:v.id, user_id:user.id})
+                     : await q.insert({video_id:v.id});
+      if (!fail(r.error)) load();
+    });
+    const report = button('Signaler / تبليغ', async () => {
+      if (!user) return alert('Connecte-toi / سجل الدخول');
+      const {error} = await db.from('reports').insert({video_id:v.id});
+      if (!error || error.code === '23505') alert('Merci / شكرا'); else fail(error);
+    });
+    box.append(h, video, like, report);
+    return box;
+  }));
+}
+
+db.auth.onAuthStateChange((_, s) => {
+  user = s ? s.user : null;
+  $('auth').hidden = !!user; $('post').hidden = !user;
+  setTimeout(load, 0);
+});
+</script></body></html>
