@@ -4,12 +4,14 @@
 <title>Maana Surun</title>
 <style>
 body{margin:0 auto;max-width:480px;padding:12px;font:16px system-ui;background:#141a30;color:#f6eedb}
-input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:0}
+input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:8px;border:0}
 button{background:#e8a317;color:#1d2340}
 video{width:100%;max-height:70vh;background:#000}
+.cap{white-space:pre-wrap}
 [hidden]{display:none}
 </style></head><body>
-<h1>Maana Surun</h1><p><a href="https://www.tiktok.com/@azizcoulibaly928/live" target="_blank" style="color:#e8a317">🔴 مباشر / Live</a> &nbsp; | &nbsp; <a href="games.html" style="color:#e8a317">🎮 ألعاب / Jeux</a></p>
+<h1>Maana Surun</h1>
+<p><a href="https://www.tiktok.com/@azizcoulibaly928/live" target="_blank" style="color:#e8a317">🔴 مباشر / Live</a> &nbsp; | &nbsp; <a href="games.html" style="color:#e8a317">🎮 ألعاب / Jeux</a></p>
 <div id="auth">
   <input id="email" type="email" placeholder="Email">
   <input id="pass" type="password" placeholder="Mot de passe / كلمة السر">
@@ -18,6 +20,7 @@ video{width:100%;max-height:70vh;background:#000}
 </div>
 <div id="post" hidden>
   <input id="title" maxlength="100" placeholder="Titre / العنوان">
+  <textarea id="caption" maxlength="1000" rows="3" dir="auto" placeholder="Paroles / الكلام المكتوب (اختياري)"></textarea>
   <input id="file" type="file" accept="video/mp4,video/webm,video/quicktime">
   <button id="send">Publier / نشر</button>
   <button id="out">Déconnexion / خروج</button>
@@ -25,7 +28,6 @@ video{width:100%;max-height:70vh;background:#000}
 <div id="feed"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// ضع هنا قيم مشروعك
 const URL_ = 'https://mvstyzizrywebodyuifd.supabase.co';
 const KEY = 'sb_publishable_Ir8HHdlBF1IcHZvrN-OTRw_L00NF0Oh';
 const ADMIN = 'bzizcoulibaly2@gmail.com';
@@ -44,13 +46,14 @@ $('out').onclick = () => db.auth.signOut();
 
 $('send').onclick = async () => {
   const f = $('file').files[0], title = $('title').value.trim();
+  const caption = $('caption').value.trim() || null;
   if (!f || !title) return alert('Titre + vidéo');
   if (f.size > 20*1024*1024) return alert('Max 20 MB');
   $('send').disabled = true;
   const path = user.id + '/' + Date.now() + '.' + f.name.split('.').pop();
   const up = await db.storage.from('videos').upload(path, f);
-  if (!fail(up.error) && !fail((await db.from('videos').insert({title, path})).error)) {
-    $('title').value = $('file').value = '';
+  if (!fail(up.error) && !fail((await db.from('videos').insert({title, path, caption})).error)) {
+    $('title').value = $('file').value = $('caption').value = '';
     alert('En attente de validation / في انتظار الموافقة');
     load();
   }
@@ -75,6 +78,8 @@ async function load(){
     const video = document.createElement('video');
     video.controls = true; video.playsInline = true; video.preload = 'metadata';
     video.src = db.storage.from('videos').getPublicUrl(v.path).data.publicUrl;
+    const words = document.createElement('p');
+    words.className = 'cap'; words.dir = 'auto'; words.textContent = v.caption || '';
 
     const fans = f.data.filter(x => x.followed_id === v.user_id);
     const following = user && fans.some(x => x.follower_id === user.id);
@@ -100,7 +105,7 @@ async function load(){
       const {error} = await db.from('reports').insert({video_id:v.id});
       if (!error || error.code === '23505') alert('Merci / شكرا'); else fail(error);
     });
-    box.append(h, video, follow, like, report);
+    box.append(h, video, words, follow, like, report);
     if (user && user.email === ADMIN) {
       if (!v.approved) {
         h.textContent = '⏳ ' + v.title;
