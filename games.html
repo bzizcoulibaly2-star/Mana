@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ألعاب Maana Surun</title>
+<style>
+body{margin:0 auto;max-width:420px;padding:12px;font:18px system-ui;background:#141a30;color:#f6eedb;text-align:center}
+button,a{font:inherit;padding:12px;margin:4px;border:0;border-radius:8px;background:#e8a317;color:#1d2340}
+a{display:inline-block;text-decoration:none}
+#g{display:grid;gap:6px;margin-top:10px}
+#g button{margin:0;height:80px;font-size:32px}
+</style></head><body>
+<h1>🎮 ألعاب</h1>
+<a href="./">⬅ الفيديوهات</a><br>
+<button onclick="star()">⭐ النجمة</button>
+<button onclick="memory()">🧠 الذاكرة</button>
+<button onclick="xo()">❌ X-O</button>
+<p id="m">اختر لعبة</p>
+<div id="g"></div>
+<script>
+const g = document.getElementById('g'), m = document.getElementById('m');
+let timer;
+function grid(cols, n, click){
+  clearInterval(timer);
+  g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+  g.innerHTML = '';
+  return Array.from({length:n}, (_, i) => {
+    const b = document.createElement('button');
+    b.onclick = () => click(i);
+    g.append(b);
+    return b;
+  });
+}
+function star(){
+  let score = 0, time = 20, at = 0;
+  const show = () => m.textContent = 'النقاط: ' + score + ' | الوقت: ' + time;
+  const move = () => {
+    b[at].textContent = '';
+    at = (at + 1 + Math.floor(Math.random() * 8)) % 9;
+    b[at].textContent = '⭐';
+  };
+  const b = grid(3, 9, i => { if (time > 0 && i === at) { score++; move(); show(); } });
+  move(); show();
+  timer = setInterval(() => {
+    time--; show();
+    if (!time) { clearInterval(timer); m.textContent = 'انتهى! نقاطك: ' + score; }
+  }, 1000);
+}
+function memory(){
+  const icons = ['🐪','🌴','🌊','☀️','🐟','🍉','⚽','🚗'];
+  const cards = icons.concat(icons).sort(() => Math.random() - 0.5);
+  let open = [], found = 0, tries = 0;
+  const b = grid(4, 16, i => {
+    if (open.length === 2 || b[i].textContent) return;
+    b[i].textContent = cards[i];
+    open.push(i);
+    if (open.length < 2) return;
+    tries++;
+    const [x, y] = open;
+    if (cards[x] === cards[y]) {
+      open = [];
+      found++;
+      m.textContent = found === 8 ? 'فزت في ' + tries + ' محاولة 🎉' : 'أحسنت!';
+    } else setTimeout(() => { b[x].textContent = b[y].textContent = ''; open = []; }, 700);
+  });
+  m.textContent = 'ابحث عن الصورتين المتشابهتين';
+}
+function xo(){
+  const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let over = false;
+  const win = p => lines.some(l => l.every(i => b[i].textContent === p));
+  const free = () => b.map((_, i) => i).filter(i => !b[i].textContent);
+  const spot = p => free().find(i => lines.some(l => l.includes(i) && l.every(j => j === i || b[j].textContent === p)));
+  const end = t => { over = true; m.textContent = t; };
+  const b = grid(3, 9, i => {
+    if (over || b[i].textContent) return;
+    b[i].textContent = 'X';
+    if (win('X')) return end('فزت! 🎉');
+    if (!free().length) return end('تعادل');
+    const f = free();
+    const j = spot('O') ?? spot('X') ?? f[Math.floor(Math.random() * f.length)];
+    b[j].textContent = 'O';
+    if (win('O')) return end('فاز الهاتف 📱');
+    if (!free().length) end('تعادل');
+  });
+  m.textContent = 'دورك: أنت X';
+}
+</script></body></html>
