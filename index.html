@@ -28,6 +28,7 @@ video{width:100%;max-height:70vh;background:#000}
 // ضع هنا قيم مشروعك
 const URL_ = 'https://mvstyzizrywebodyuifd.supabase.co';
 const KEY = 'sb_publishable_Ir8HHdlBF1IcHZvrN-OTRw_L00NF0Oh';
+const ADMIN = 'bzizcoulibaly2@gmail.com';
 const db = supabase.createClient(URL_, KEY);
 const $ = id => document.getElementById(id);
 let user = null;
@@ -50,6 +51,7 @@ $('send').onclick = async () => {
   const up = await db.storage.from('videos').upload(path, f);
   if (!fail(up.error) && !fail((await db.from('videos').insert({title, path})).error)) {
     $('title').value = $('file').value = '';
+    alert('En attente de validation / في انتظار الموافقة');
     load();
   }
   $('send').disabled = false;
@@ -84,6 +86,22 @@ async function load(){
       if (!error || error.code === '23505') alert('Merci / شكرا'); else fail(error);
     });
     box.append(h, video, like, report);
+    if (user && user.email === ADMIN) {
+      if (!v.approved) {
+        h.textContent = '⏳ ' + v.title;
+        box.append(button('✅ موافقة / Approuver', async () => {
+          const r = await db.from('videos').update({approved:true}).eq('id', v.id);
+          if (!fail(r.error)) load();
+        }));
+      }
+      box.append(button('🗑️ حذف / Supprimer', async () => {
+        if (!confirm('حذف نهائي؟ ' + v.title)) return;
+        const r = await db.from('videos').delete().eq('id', v.id);
+        if (fail(r.error)) return;
+        fail((await db.storage.from('videos').remove([v.path])).error);
+        load();
+      }));
+    }
     return box;
   }));
 }
