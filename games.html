@@ -85,3 +85,34 @@ function xo(){
   m.textContent = 'دورك: أنت X';
 }
 </script></body></html>
+<script>
+let ac;
+function tone(freq, start, len){
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + start;
+  o.frequency.value = freq;
+  v.gain.setValueAtTime(0.2, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(v); v.connect(ac.destination);
+  o.start(t); o.stop(t + len);
+}
+document.addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') tone(500, 0, 0.08);
+});
+function party(){
+  for (let i = 0; i < 20; i++) {
+    const s = document.createElement('div');
+    s.textContent = '🎉';
+    s.style.cssText = 'position:fixed;top:-30px;font-size:28px;pointer-events:none;left:' + Math.random() * 90 + '%';
+    document.body.append(s);
+    s.animate({transform:'translateY(110vh) rotate(360deg)'}, 1200 + Math.random() * 1200).onfinish = () => s.remove();
+  }
+}
+new MutationObserver(() => {
+  const t = document.getElementById('m').textContent;
+  if (t.includes('فزت')) { [523,659,784,1047].forEach((f, i) => tone(f, i * 0.15, 0.3)); party(); }
+  else if (t.includes('أحسنت')) { tone(784, 0.1, 0.15); tone(1047, 0.22, 0.2); }
+  else if (t.includes('فاز الهاتف')) { tone(300, 0.1, 0.3); tone(200, 0.4, 0.5); }
+  else if (t.includes('انتهى')) { tone(659, 0, 0.2); tone(880, 0.2, 0.4); party(); }
+}).observe(document.getElementById('m'), {childList:true});
+</script>
