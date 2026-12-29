@@ -66,12 +66,27 @@ async function load(){
   const {data, error} = await db.from('videos').select('*, likes(user_id)')
     .order('created_at', {ascending:false}).limit(20);
   if (fail(error)) return;
+  const f = await db.from('follows').select('follower_id, followed_id')
+    .in('followed_id', data.map(v => v.user_id));
+  if (fail(f.error)) return;
   $('feed').replaceChildren(...data.map(v => {
     const box = document.createElement('div');
     const h = document.createElement('h3'); h.textContent = v.title;
     const video = document.createElement('video');
     video.controls = true; video.playsInline = true; video.preload = 'metadata';
     video.src = db.storage.from('videos').getPublicUrl(v.path).data.publicUrl;
+
+    const fans = f.data.filter(x => x.followed_id === v.user_id);
+    const following = user && fans.some(x => x.follower_id === user.id);
+    const follow = button((following ? '✔ متابَع / Abonné' : '➕ متابعة / Suivre') + ' (' + fans.length + ')', async () => {
+      if (!user) return alert('Connecte-toi / سجل الدخول');
+      if (user.id === v.user_id) return alert('C’est ta vidéo / هذا الفيديو لك');
+      const q = db.from('follows');
+      const r = following ? await q.delete().match({follower_id:user.id, followed_id:v.user_id})
+                          : await q.insert({followed_id:v.user_id});
+      if (!fail(r.error)) load();
+    });
+
     const mine = user && v.likes.some(l => l.user_id === user.id);
     const like = button((mine ? '♥ ' : '♡ ') + v.likes.length, async () => {
       if (!user) return alert('Connecte-toi / سجل الدخول');
@@ -85,7 +100,7 @@ async function load(){
       const {error} = await db.from('reports').insert({video_id:v.id});
       if (!error || error.code === '23505') alert('Merci / شكرا'); else fail(error);
     });
-    box.append(h, video, like, report);
+    box.append(h, video, follow, like, report);
     if (user && user.email === ADMIN) {
       if (!v.approved) {
         h.textContent = '⏳ ' + v.title;
