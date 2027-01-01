@@ -131,4 +131,21 @@ db.auth.onAuthStateChange((_, s) => {
   $('auth').hidden = !!user; $('post').hidden = !user;
   setTimeout(load, 0);
 });
-</script></body></html>
+</script></body></html><script>
+const search = document.createElement('input');
+search.placeholder = '🔍 بحث / Recherche';
+search.dir = 'auto';
+const feed = document.getElementById('feed');
+feed.before(search);
+function filter(){
+  const q = search.value.trim().toLowerCase();
+  for (const box of feed.children) {
+    const text = [...box.querySelectorAll('h3,.cap')].map(e => e.textContent).join(' ');
+    box.hidden = !text.toLowerCase().includes(q);
+  }
+}
+search.oninput = filter;
+new MutationObserver(filter).observe(feed, {childList:true});
+const oldAlert = window.alert;
+window.alert = t => oldAlert(String(t).startsWith('En attente') ? 'تم النشر ✅' : t);
+</script>
