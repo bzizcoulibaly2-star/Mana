@@ -148,4 +148,18 @@ search.oninput = filter;
 new MutationObserver(filter).observe(feed, {childList:true});
 const oldAlert = window.alert;
 window.alert = t => oldAlert(String(t).startsWith('En attente') ? 'تم النشر ✅' : t);
+</script><script>
+document.getElementById('file').accept = 'video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp';
+const isImg = s => /\.(jpe?g|png|webp|gif)$/i.test(s);
+function photos(){
+  document.querySelectorAll('#feed video').forEach(v => {
+    if (!isImg(v.src)) return;
+    const img = document.createElement('img');
+    img.src = v.src;
+    img.loading = 'lazy';
+    img.style.cssText = 'width:100%;max-height:70vh;object-fit:contain;background:#000';
+    v.replaceWith(img);
+  });
+}
+new MutationObserver(photos).observe(document.getElementById('feed'), {childList:true});
 </script>
